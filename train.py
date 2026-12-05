@@ -146,17 +146,18 @@ class Trainer(object):
                 x = x.to("cuda")
                 label = label.to("cuda")
                 pred = self.deep_model(x)
+                pred_bounded = torch.clamp(pred, 0.0, 1.0)
                 self.optim.zero_grad()
 
                 with torch.no_grad():
                     label_hvi = self.hvi_net.trans.HVIT(label)
-                pred_hvi = self.hvi_net.trans.HVIT(pred.clamp(0.0, 1.0))
+                pred_hvi = self.hvi_net.trans.HVIT(pred_bounded)
 
                 hvi_loss = self.L1L(pred_hvi, label_hvi)
-                l1_loss = self.L1L(pred, label)
-                vgg_loss = self.vggL(pred, label)
-                ssim_loss = self.ssimL(pred, label)
-                edge_loss = self.edgeL(pred, label)
+                l1_loss = self.L1L(pred_bounded, label)
+                vgg_loss = self.vggL(pred_bounded, label)
+                ssim_loss = self.ssimL(pred_bounded, label)
+                edge_loss = self.edgeL(pred_bounded, label)
                 final_loss = (
                     l1_loss
                     + 0.5 * hvi_loss
@@ -164,11 +165,11 @@ class Trainer(object):
                     + 0.1 * vgg_loss
                     + 0.1 * edge_loss
                 )
-                # print(l1_loss.item(), hvi_loss.item(), ssim_loss.item(), vgg_loss.item(), edge_loss.item())
 
                 loss_mean += final_loss.item()
 
                 final_loss.backward()
+                torch.nn.utils.clip_grad_norm_(self.deep_model.parameters(), max_norm=1.0)
 
                 self.optim.step()
                 loop.set_description(f"[{epoch}/{self.args.epoch}]")

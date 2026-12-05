@@ -13,13 +13,15 @@ class PerceptualLoss(torch.nn.Module):
         super(PerceptualLoss, self).__init__()
         vgg_model = vgg16(pretrained=True).features[:16]
         vgg_model = vgg_model.cuda()
-        # vgg_model = nn.DataParallel(vgg_model, device_ids=device_ids)
         for param in vgg_model.parameters():
             param.requires_grad = False
         self.vgg_layers = vgg_model
         self.layer_name_mapping = {"3": "relu1_2", "8": "relu2_2", "15": "relu3_3"}
+        self.register_buffer("mean", torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1).cuda())
+        self.register_buffer("std", torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1).cuda())
 
     def output_features(self, x):
+        x = (x - self.mean) / self.std
         output = {}
         for name, module in self.vgg_layers._modules.items():
             x = module(x)
@@ -159,7 +161,7 @@ class SSIM(torch.nn.Module):
         window_size=11,
         channel=3,
         size_average=True,
-        val_range=None,
+        val_range=1.0,
         device="cuda",
     ):
         super(SSIM, self).__init__()
@@ -178,6 +180,7 @@ class SSIM(torch.nn.Module):
             window=self.window,
             window_size=self.window_size,
             size_average=self.size_average,
+            val_range=self.val_range,
         )
 
 
@@ -205,18 +208,21 @@ class EdgeAwareLoss(nn.Module):
         super(EdgeAwareLoss, self).__init__()
         self.loss_type = loss_type.lower()
 
-        self.sobel_kernel_x = (
+        sobel_kernel_x = (
             torch.tensor([[1, 0, -1], [2, 0, -2], [1, 0, -1]], dtype=torch.float32)
             .unsqueeze(0)
             .unsqueeze(0)
+            .repeat(3, 1, 1, 1)
         )
-        self.sobel_kernel_y = (
+        sobel_kernel_y = (
             torch.tensor([[1, 2, 1], [0, 0, 0], [-1, -2, -1]], dtype=torch.float32)
             .unsqueeze(0)
             .unsqueeze(0)
+            .repeat(3, 1, 1, 1)
         )
-        self.sobel_kernel_x = self.sobel_kernel_x.repeat(3, 1, 1, 1).to(device)
-        self.sobel_kernel_y = self.sobel_kernel_y.repeat(3, 1, 1, 1).to(device)
+        self.register_buffer("sobel_kernel_x", sobel_kernel_x.to(device))
+        self.register_buffer("sobel_kernel_y", sobel_kernel_y.to(device))
+
         if loss_type == "l1":
             self.loss_fn = nn.L1Loss()
         elif loss_type == "l2":
@@ -227,13 +233,10 @@ class EdgeAwareLoss(nn.Module):
     def forward(self, pred, gt):
         B, C, H, W = pred.shape
 
-        sobel_x = self.sobel_kernel_x.repeat(C, 1, 1, 1)  # shape: [C, 1, 3, 3]
-        sobel_y = self.sobel_kernel_y.repeat(C, 1, 1, 1)  # shape: [C, 1, 3, 3]
-
-        pred_edge_x = F.conv2d(pred, sobel_x, padding=1, groups=C)
-        pred_edge_y = F.conv2d(pred, sobel_y, padding=1, groups=C)
-        gt_edge_x = F.conv2d(gt, sobel_x, padding=1, groups=C)
-        gt_edge_y = F.conv2d(gt, sobel_y, padding=1, groups=C)
+        pred_edge_x = F.conv2d(pred, self.sobel_kernel_x, padding=1, groups=C)
+        pred_edge_y = F.conv2d(pred, self.sobel_kernel_y, padding=1, groups=C)
+        gt_edge_x = F.conv2d(gt, self.sobel_kernel_x, padding=1, groups=C)
+        gt_edge_y = F.conv2d(gt, self.sobel_kernel_y, padding=1, groups=C)
 
         pred_edge = torch.sqrt(pred_edge_x**2 + pred_edge_y**2 + 1e-6)
         gt_edge = torch.sqrt(gt_edge_x**2 + gt_edge_y**2 + 1e-6)

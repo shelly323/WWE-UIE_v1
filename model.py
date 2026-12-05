@@ -198,19 +198,29 @@ class Upsample(nn.Module):
 
 
 class GrayWorldRetinex(nn.Module):
-    def __init__(self, eps=1e-6):
+    def __init__(self, eps=1e-5):
         super(GrayWorldRetinex, self).__init__()
         self.eps = eps
 
     def forward(self, x):
-        B, C, H, W = x.shape
+        x = torch.clamp(x, 0.0, 1.0)
+
+        # 1. Bounded Gray-World White Balance
         mean = x.mean(dim=(2, 3), keepdim=True)  # [B, C, 1, 1]
         gray_mean = mean.mean(dim=1, keepdim=True)  # [B, 1, 1, 1]
-        gain = gray_mean / (mean + self.eps)
-        x = x * gain  # white balance
-        x_log = torch.log(x + self.eps)
-        x_log = x_log - x_log.mean(dim=(2, 3), keepdim=True)
-        x_out = torch.exp(x_log)
+        gain = torch.clamp(gray_mean / (mean + self.eps), 0.2, 5.0)
+        x_wb = torch.clamp(x * gain, 0.0, 1.0)
+
+        # 2. Stable Retinex Log Transformation
+        x_log = torch.log(x_wb + 1e-3)
+        x_log_mean = x_log.mean(dim=(2, 3), keepdim=True)
+        x_out = torch.exp(x_log - x_log_mean)
+
+        # 3. Robust Norm: clamp extreme outliers via mean + 4*std before min-max scaling
+        out_mean = x_out.mean(dim=(-2, -1), keepdim=True)
+        out_std = x_out.std(dim=(-2, -1), keepdim=True)
+        x_out = torch.clamp(x_out, max=out_mean + 4.0 * out_std)
+
         x_min = x_out.amin(dim=(-2, -1), keepdim=True)
         x_max = x_out.amax(dim=(-2, -1), keepdim=True)
         x_out = (x_out - x_min) / (x_max - x_min + self.eps)

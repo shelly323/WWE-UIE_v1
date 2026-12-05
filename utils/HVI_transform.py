@@ -14,10 +14,10 @@ class RGB_HVI(nn.Module):
         self.this_k = 0
         
     def HVIT(self, img):
-        eps = 1e-8
+        eps = 1e-6
         device = img.device
         dtypes = img.dtype
-        hue = torch.Tensor(img.shape[0], img.shape[2], img.shape[3]).to(device).to(dtypes)
+        hue = torch.zeros(img.shape[0], img.shape[2], img.shape[3], device=device, dtype=dtypes)
         value = img.max(1)[0].to(dtypes)
         img_min = img.min(1)[0].to(dtypes)
         hue[img[:,2]==value] = 4.0 + ( (img[:,0]-img[:,1]) / (value - img_min + eps)) [img[:,2]==value]
@@ -37,7 +37,8 @@ class RGB_HVI(nn.Module):
         k = self.density_k
         self.this_k = k.item()
         
-        color_sensitive = ((value * 0.5 * pi).sin() + eps).pow(k)
+        sin_val = torch.clamp((value * 0.5 * pi).sin(), min=1e-4)
+        color_sensitive = sin_val.pow(k)
         ch = (2.0 * pi * hue).cos()
         cv = (2.0 * pi * hue).sin()
         H = color_sensitive * saturation * ch
@@ -47,7 +48,7 @@ class RGB_HVI(nn.Module):
         return xyz
     
     def PHVIT(self, img):
-        eps = 1e-8
+        eps = 1e-6
         H,V,I = img[:,0,:,:],img[:,1,:,:],img[:,2,:,:]
         
         # clip
@@ -57,7 +58,8 @@ class RGB_HVI(nn.Module):
         
         v = I
         k = self.this_k
-        color_sensitive = ((v * 0.5 * pi).sin() + eps).pow(k)
+        sin_v = torch.clamp((v * 0.5 * pi).sin(), min=1e-4)
+        color_sensitive = sin_v.pow(k)
         H = (H) / (color_sensitive + eps)
         V = (V) / (color_sensitive + eps)
         H = torch.clamp(H,-1,1)
