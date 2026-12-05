@@ -86,7 +86,7 @@ def run_histogram_comparison(img_path, save_path="output/histogram_comparison.pn
     # 4. 繪製對比圖
     num_rows = 4 if imp_model_np is not None else 3
     fig, axes = plt.subplots(num_rows, 2, figsize=(12, 3.5 * num_rows))
-    fig.suptitle("極值抑制與色彩直方圖對比實驗 (Original vs. Improved)", fontsize=14, fontweight="bold")
+    fig.suptitle("Extreme Value Suppression & RGB Histogram Comparison (Original vs. Improved)", fontsize=13, fontweight="bold")
 
     # (A) 原始輸入圖
     axes[0, 0].imshow(input_np)
