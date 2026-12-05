@@ -211,20 +211,16 @@ class GrayWorldRetinex(nn.Module):
         gain = torch.clamp(gray_mean / (mean + self.eps), 0.2, 5.0)
         x_wb = torch.clamp(x * gain, 0.0, 1.0)
 
-        # 2. Stable Retinex Log Transformation
-        x_log = torch.log(x_wb + 1e-3)
-        x_log_mean = x_log.mean(dim=(2, 3), keepdim=True)
-        x_out = torch.exp(x_log - x_log_mean)
+        # 2. Joint 3-Channel Outlier Truncation & Normalization (preserves color balance ratios)
+        flat_x = x_wb.flatten(1)
+        sample_mean = flat_x.mean(dim=-1, keepdim=True).view(-1, 1, 1, 1)
+        sample_std = flat_x.std(dim=-1, keepdim=True).view(-1, 1, 1, 1)
+        x_wb_clamped = torch.clamp(x_wb, max=sample_mean + 4.0 * sample_std)
 
-        # 3. Robust Norm: clamp extreme outliers via mean + 4*std before min-max scaling
-        out_mean = x_out.mean(dim=(-2, -1), keepdim=True)
-        out_std = x_out.std(dim=(-2, -1), keepdim=True)
-        x_out = torch.clamp(x_out, max=out_mean + 4.0 * out_std)
-
-        x_min = x_out.amin(dim=(-2, -1), keepdim=True)
-        x_max = x_out.amax(dim=(-2, -1), keepdim=True)
-        x_out = (x_out - x_min) / (x_max - x_min + self.eps)
-        return x_out
+        x_min = x_wb_clamped.amin(dim=(1, 2, 3), keepdim=True)
+        x_max = x_wb_clamped.amax(dim=(1, 2, 3), keepdim=True)
+        x_out = (x_wb_clamped - x_min) / (x_max - x_min + self.eps)
+        return torch.clamp(x_out, 0.0, 1.0)
 
 
 class myModel(nn.Module):

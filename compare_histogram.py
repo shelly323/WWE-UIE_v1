@@ -120,7 +120,7 @@ def run_histogram_comparison(img_path, save_path="output/histogram_comparison.pn
 
 def main():
     parser = argparse.ArgumentParser(description="極值抑制與 RGB 直方圖對比實驗腳本")
-    parser.add_argument("--img_path", type=str, default="demo/LSUI_GT.jpg", help="測試圖片路徑")
+    parser.add_argument("--img_path", type=str, default="demo/CH60.gif", help="測試圖片路徑")
     parser.add_argument("--save_path", type=str, default="output/histogram_comparison.png", help="結果對比圖儲存路徑")
     parser.add_argument("--ckpt", type=str, default=None, help="模型 Checkpoint 檔案路徑 (可選)")
 
