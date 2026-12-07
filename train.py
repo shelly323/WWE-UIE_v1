@@ -120,7 +120,7 @@ class Trainer(object):
         self.edgeL = EdgeAwareLoss(loss_type="l2", device="cuda")
         self.histogramL = HistogramLoss(num_bins=256, loss_type="l1", ignore_end=True, device="cuda")
 
-    def training(self, is_histogram=False):
+    def training(self):
         """
         Main training loop that iterates over the training dataset for several steps (max_iters).
         Prints intermediate losses and evaluates on holdout dataset periodically.
@@ -161,7 +161,7 @@ class Trainer(object):
                 ssim_loss = self.ssimL(pred_bounded, label)
                 edge_loss = self.edgeL(pred_bounded, label)
                 
-                if is_histogram:
+                if self.args.is_histogram:
                     hist_loss = self.histogramL(pred_bounded, label)
                     final_loss = (
                         l1_loss
@@ -285,10 +285,12 @@ def main():
 
     parser.add_argument("--resume", type=str)
 
+    parser.add_argument("--is_histogram", type=bool, default=False, help="whether to use histogram loss")
+
     args = parser.parse_args()
 
     trainer = Trainer(args)
-    trainer.training(is_histogram=False) 
+    trainer.training() 
 
 
 if __name__ == "__main__":
