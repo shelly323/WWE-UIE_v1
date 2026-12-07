@@ -18,6 +18,7 @@ from utils.loss_funcs import (
     SSIMLoss,
     L1_Charbonnier_loss,
     PerceptualLoss,
+    HistogramLoss,
 )
 from utils.CIDNet import CIDNet
 
@@ -117,8 +118,9 @@ class Trainer(object):
         self.L1L = L1_Charbonnier_loss()
         self.ssimL = SSIMLoss(device="cuda", window_size=5)
         self.edgeL = EdgeAwareLoss(loss_type="l2", device="cuda")
+        self.histogramL = HistogramLoss(num_bins=256, loss_type="l1", ignore_end=True, device="cuda")
 
-    def training(self):
+    def training(self, is_histogram=False):
         """
         Main training loop that iterates over the training dataset for several steps (max_iters).
         Prints intermediate losses and evaluates on holdout dataset periodically.
@@ -158,6 +160,18 @@ class Trainer(object):
                 vgg_loss = self.vggL(pred_bounded, label)
                 ssim_loss = self.ssimL(pred_bounded, label)
                 edge_loss = self.edgeL(pred_bounded, label)
+                
+                if is_histogram:
+                    hist_loss = self.histogramL(pred_bounded, label)
+                    final_loss = (
+                        l1_loss
+                        + 0.5 * hvi_loss
+                        + 0.1 * ssim_loss
+                        + 0.1 * vgg_loss
+                        + 0.1 * edge_loss
+                        + 0.1 * hist_loss
+                    )
+
                 final_loss = (
                     l1_loss
                     + 0.5 * hvi_loss
@@ -274,7 +288,7 @@ def main():
     args = parser.parse_args()
 
     trainer = Trainer(args)
-    trainer.training()
+    trainer.training(is_histogram=False) 
 
 
 if __name__ == "__main__":
