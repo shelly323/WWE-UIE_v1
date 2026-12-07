@@ -48,7 +48,7 @@ class Tester(object):
             args.datasize = 256
             args.resize = False
         elif args.dataset == "UIEB":  # 1280x~800 => 256x256
-            args.test_root = "/ssddd/chingheng/UnderWaterDataset/UIEB/test/"
+            args.test_root = "/content/WWE-UIE_v1/UnderWaterDataset/UIEB/test/"
             args.datasize = 256
             args.resize = True
         elif args.dataset == "UFO":  # 320x240
