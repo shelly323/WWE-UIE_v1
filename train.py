@@ -88,28 +88,28 @@ class Trainer(object):
             )
         #### ALL DATASET RESIZED TO 256x256 ####
         if args.dataset == "EUVP-d":  # 256x256
-            args.train_root = "/ssddd/chingheng/UnderWaterDataset/EUVP-Dark/train/"
-            args.val_root = "/ssddd/chingheng/UnderWaterDataset/EUVP-Dark/val/"
+            args.train_root = "/content/WWE-UIE_v1/UnderWaterDataset/EUVP-Dark/train/"
+            args.val_root = "/content/WWE-UIE_v1/UnderWaterDataset/EUVP-Dark/val/"
             args.datasize = 256
             args.resize = False
         elif args.dataset == "EUVP-s":  # 320x240
-            args.train_root = "/ssddd/chingheng/UnderWaterDataset/EUVP-Scene/train/"
-            args.val_root = "/ssddd/chingheng/UnderWaterDataset/EUVP-Scene/val/"
+            args.train_root = "/content/WWE-UIE_v1/UnderWaterDataset/EUVP-Scene/train/"
+            args.val_root = "/content/WWE-UIE_v1/UnderWaterDataset/EUVP-Scene/val/"
             args.datasize = 256  # while validating, don't resize
             args.resize = True
         elif args.dataset == "UIEB":  # 1280x~800 => 256x256
-            args.train_root = "/ssddd/chingheng/UnderWaterDataset/UIEB/train/"
-            args.val_root = "/ssddd/chingheng/UnderWaterDataset/UIEB/val/"
+            args.train_root = "/content/WWE-UIE_v1/UnderWaterDataset/UIEB/train/"
+            args.val_root = "/content/WWE-UIE_v1/UnderWaterDataset/UIEB/val/"
             args.datasize = 256
             args.resize = True
         elif args.dataset == "UFO":  # 320x240
-            args.train_root = "/ssddd/chingheng/UnderWaterDataset/UFO-120/train/"
-            args.val_root = "/ssddd/chingheng/UnderWaterDataset/UFO-120/val/"
+            args.train_root = "/content/WWE-UIE_v1/UnderWaterDataset/UFO-120/train/"
+            args.val_root = "/content/WWE-UIE_v1/UnderWaterDataset/UFO-120/val/"
             args.datasize = 256  # while validating, don't resize
             args.resize = True
         elif args.dataset == "LSUI":  # 720x405 => 256x256
-            args.train_root = "/ssddd/chingheng/UnderWaterDataset/LSUI/train/"
-            args.val_root = "/ssddd/chingheng/UnderWaterDataset/LSUI/val/"
+            args.train_root = "/content/WWE-UIE_v1/UnderWaterDataset/LSUI/train/"
+            args.val_root = "/content/WWE-UIE_v1/UnderWaterDataset/LSUI/val/"
             args.datasize = 256
             args.resize = True
 
