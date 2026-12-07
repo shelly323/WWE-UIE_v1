@@ -118,7 +118,7 @@ class Trainer(object):
         self.L1L = L1_Charbonnier_loss()
         self.ssimL = SSIMLoss(device="cuda", window_size=5)
         self.edgeL = EdgeAwareLoss(loss_type="l2", device="cuda")
-        self.histogramL = HistogramLoss(num_bins=256, loss_type="l1", ignore_end=True, device="cuda")
+        self.histogramL = HistogramLoss(num_bins=64, ignore_end=True, device="cuda")
 
     def training(self):
         """
@@ -160,17 +160,6 @@ class Trainer(object):
                 vgg_loss = self.vggL(pred_bounded, label)
                 ssim_loss = self.ssimL(pred_bounded, label)
                 edge_loss = self.edgeL(pred_bounded, label)
-                
-                if self.args.is_histogram:
-                    hist_loss = self.histogramL(pred_bounded, label)
-                    final_loss = (
-                        l1_loss
-                        + 0.5 * hvi_loss
-                        + 0.1 * ssim_loss
-                        + 0.1 * vgg_loss
-                        + 0.1 * edge_loss
-                        + 0.1 * hist_loss
-                    )
 
                 final_loss = (
                     l1_loss
@@ -179,6 +168,10 @@ class Trainer(object):
                     + 0.1 * vgg_loss
                     + 0.1 * edge_loss
                 )
+
+                if self.args.is_histogram:
+                    histogram_loss = self.histogramL(pred_bounded, label)
+                    final_loss += 0.1 * histogram_loss
 
                 loss_mean += final_loss.item()
 
