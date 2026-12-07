@@ -92,13 +92,21 @@ class Tester(object):
                 )  # B, H, W, C
 
                 self.evaluator.evaluation(pred, label)
-                if not os.path.exists(
-                    "/".join(self.args.ckpt.split("/")[:-1]) + "/pred"
-                ):
-                    os.makedirs("/".join(self.args.ckpt.split("/")[:-1]) + "/pred")
-                store_restored(
-                    pred, label, fn, "/".join(self.args.ckpt.split("/")[:-1])
-                )
+
+                base_dir = os.path.dirname(os.path.abspath(self.args.ckpt))
+                pred_dir = os.path.join(base_dir, "pred")
+                gt_dir = os.path.join(base_dir, "gt")
+                os.makedirs(pred_dir, exist_ok=True)
+                os.makedirs(gt_dir, exist_ok=True)
+
+                for i in range(pred.shape[0]):
+                    filename = os.path.basename(fn[i])
+                    pred_uint8 = (np.clip(pred[i], 0.0, 1.0) * 255.0).round().astype(np.uint8)
+                    gt_uint8 = (np.clip(label[i], 0.0, 1.0) * 255.0).round().astype(np.uint8)
+
+                    Image.fromarray(pred_uint8).save(os.path.join(pred_dir, filename))
+                    Image.fromarray(gt_uint8).save(os.path.join(gt_dir, filename))
+                
                 loop.set_description("[Testing]")
         # ssim_, psnr_, uiqm_, uciqe_ = self.evaluator.getMean()
         ssim_, psnr_ = self.evaluator.getMean()
