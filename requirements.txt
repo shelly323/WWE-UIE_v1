@@ -5,9 +5,11 @@ numpy
 matplotlib
 Pillow
 opencv-python
-triton
+# triton
 thop
 scikit-learn
 scipy
 scikit-image
 huggingface_hub
+triton-windows
+pyiqa
