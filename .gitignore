@@ -3,5 +3,5 @@
 /__pycache__/**
 utils/__pycache__/**
 utils/uranker/__pycache__/**
-* utils/uranker/URanker_ckpt.pth
-* .txt
+utils/uranker/URanker_ckpt.pth
+*.txt
