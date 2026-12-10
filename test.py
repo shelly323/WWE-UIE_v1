@@ -40,23 +40,23 @@ class Tester(object):
         self.deep_model.eval()
 
         if args.dataset == "EUVP-d":  # 256x256
-            args.test_root = "/ssddd/chingheng/UnderWaterDataset/EUVP-Dark//test"
+            args.test_root = "UnderWaterDataset/EUVP-Dark//test"
             args.datasize = 256
             args.resize = False
         elif args.dataset == "EUVP-s":  # 320x240
-            args.test_root = "/ssddd/chingheng/UnderWaterDataset/EUVP-Scene/test/"
+            args.test_root = "UnderWaterDataset/EUVP-Scene/test/"
             args.datasize = 256
             args.resize = False
         elif args.dataset == "UIEB":  # 1280x~800 => 256x256
-            args.test_root = "/content/WWE-UIE_v1/UnderWaterDataset/UIEB/test/"
+            args.test_root = "UnderWaterDataset/UIEB/test/"
             args.datasize = 256
             args.resize = True
         elif args.dataset == "UFO":  # 320x240
-            args.test_root = "/ssddd/chingheng/UnderWaterDataset/UFO-120/test/"
+            args.test_root = "UnderWaterDataset/UFO-120/test/"
             args.datasize = 256
             args.resize = False
         elif args.dataset == "LSUI":  # 720x405 => 256x256
-            args.test_root = "/ssddd/chingheng/UnderWaterDataset/LSUI/test/"
+            args.test_root = "UnderWaterDataset/LSUI/test/"
             args.datasize = 256
             args.resize = True
 

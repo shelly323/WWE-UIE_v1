@@ -19,6 +19,7 @@ from utils.loss_funcs import (
     L1_Charbonnier_loss,
     PerceptualLoss,
     HistogramLoss,
+    URankerLoss
 )
 from utils.CIDNet import CIDNet
 
@@ -88,28 +89,28 @@ class Trainer(object):
             )
         #### ALL DATASET RESIZED TO 256x256 ####
         if args.dataset == "EUVP-d":  # 256x256
-            args.train_root = "/content/WWE-UIE_v1/UnderWaterDataset/EUVP-Dark/train/"
-            args.val_root = "/content/WWE-UIE_v1/UnderWaterDataset/EUVP-Dark/val/"
+            args.train_root = "./UnderWaterDataset/EUVP-Dark/train/"
+            args.val_root = "./UnderWaterDataset/EUVP-Dark/val/"
             args.datasize = 256
             args.resize = False
         elif args.dataset == "EUVP-s":  # 320x240
-            args.train_root = "/content/WWE-UIE_v1/UnderWaterDataset/EUVP-Scene/train/"
-            args.val_root = "/content/WWE-UIE_v1/UnderWaterDataset/EUVP-Scene/val/"
+            args.train_root = "./UnderWaterDataset/EUVP-Scene/train/"
+            args.val_root = "./UnderWaterDataset/EUVP-Scene/val/"
             args.datasize = 256  # while validating, don't resize
             args.resize = True
         elif args.dataset == "UIEB":  # 1280x~800 => 256x256
-            args.train_root = "/content/WWE-UIE_v1/UnderWaterDataset/UIEB/train/"
-            args.val_root = "/content/WWE-UIE_v1/UnderWaterDataset/UIEB/val/"
+            args.train_root = "./UnderWaterDataset/UIEB/train/"
+            args.val_root = "./UnderWaterDataset/UIEB/val/"
             args.datasize = 256
             args.resize = True
         elif args.dataset == "UFO":  # 320x240
-            args.train_root = "/content/WWE-UIE_v1/UnderWaterDataset/UFO-120/train/"
-            args.val_root = "/content/WWE-UIE_v1/UnderWaterDataset/UFO-120/val/"
+            args.train_root = "./UnderWaterDataset/UFO-120/train/"
+            args.val_root = "./UnderWaterDataset/UFO-120/val/"
             args.datasize = 256  # while validating, don't resize
             args.resize = True
         elif args.dataset == "LSUI":  # 720x405 => 256x256
-            args.train_root = "/content/WWE-UIE_v1/UnderWaterDataset/LSUI/train/"
-            args.val_root = "/content/WWE-UIE_v1/UnderWaterDataset/LSUI/val/"
+            args.train_root = "./UnderWaterDataset/LSUI/train/"
+            args.val_root = "./UnderWaterDataset/LSUI/val/"
             args.datasize = 256
             args.resize = True
 
@@ -119,7 +120,8 @@ class Trainer(object):
         self.ssimL = SSIMLoss(device="cuda", window_size=5)
         self.edgeL = EdgeAwareLoss(loss_type="l2", device="cuda")
         self.histogramL = HistogramLoss(num_bins=64, ignore_end=True, device="cuda")
-
+        self.urankerL = URankerLoss(device="cuda") if args.is_uranker else None
+        
     def training(self):
         """
         Main training loop that iterates over the training dataset for several steps (max_iters).
@@ -172,6 +174,10 @@ class Trainer(object):
                 if self.args.is_histogram:
                     histogram_loss = self.histogramL(pred_bounded, label)
                     final_loss += 0.1 * histogram_loss
+                
+                if self.args.is_uranker:
+                    uranker_loss = self.urankerL(pred_bounded)
+                    final_loss += 0.001 * uranker_loss
 
                 loss_mean += final_loss.item()
 
@@ -278,8 +284,9 @@ def main():
 
     parser.add_argument("--resume", type=str)
 
-    parser.add_argument("--is_histogram", type=bool, default=False, help="whether to use histogram loss")
-
+    parser.add_argument("--is_histogram",action="store_true", default=False, help="whether to use histogram loss")
+    parser.add_argument("--is_uranker", default=False, help="whether to use uranker loss")
+    
     args = parser.parse_args()
 
     trainer = Trainer(args)

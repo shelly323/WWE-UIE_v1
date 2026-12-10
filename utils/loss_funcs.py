@@ -5,6 +5,7 @@ from .vgg19 import VGG19FeatureExtractor
 import math
 from math import exp
 from torchvision.models import vgg16
+import pyiqa
 
 
 # --- Perceptual loss network  --- #
@@ -259,25 +260,20 @@ class L1_Charbonnier_loss(torch.nn.Module):
         return loss
 
 class HistogramLoss(nn.Module):
-    def __init__(self, num_bins=64, sigma=0.02, ignore_end=True, device="cuda"):
+    def __init__(self, num_bins=64, sigma=0.02, ignore_end=False, device="cuda"):
         super().__init__()
         self.num_bins = num_bins
         self.sigma = sigma
         self.ignore_end = ignore_end
-        
-        if device is None:
-            device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.device = device
-
-        self.register_buffer("bin_centers", torch.linspace(0, 1, num_bins, device=self.device))
+        self.register_buffer("bin_centers", torch.linspace(0.0, 1.0, num_bins, device=device))
 
     def _compute_histogram(self, img):
         B, C, H, W = img.shape
-        img_flat = img.view(B, C, -1, 1)
-        centers = self.centers.to(self.device).view(1, 1, 1, -1)
+        img_flat = img.reshape(B, C, -1, 1)
+        centers = self.bin_centers.to(img.device).view(1, 1, 1, -1)
 
-        weights = torch.exp(-0.5 * ((img_flat - centers) / self.sigma)**2)
-
+        weights = torch.exp(-0.5 * ((img_flat - centers) / self.sigma) ** 2)
         hist = weights.mean(dim=2)
         hist = hist / (hist.sum(dim=-1, keepdim=True) + 1e-8)
         return hist
@@ -290,4 +286,19 @@ class HistogramLoss(nn.Module):
             pred_hist = pred_hist[:, :, 1:-1]
             target_hist = target_hist[:, :, 1:-1]
 
-        return F.l1_loss(pred_hist, target_hist)
+        return torch.abs(pred_hist - target_hist).sum(dim=-1).mean()
+
+class URankerLoss(nn.Module):
+    def __init__(self, device="cuda"):
+        super().__init__()
+        self.model = pyiqa.create_metric("uranker", device=device, as_loss=True)
+        self.model.eval()
+        for p in self.model.parameters():
+            p.requires_grad = False
+            
+    def forward(self, pred):
+        
+        score = self.model(pred)
+        loss = torch.mean(-score)
+
+        return loss

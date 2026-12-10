@@ -46,13 +46,13 @@ class Tester(object):
         self.deep_model.eval()
 
         if args.dataset == "CH60":
-            args.test_root = "/ssddd/chingheng/UnderWaterDataset/Challenging-60/test/"
+            args.test_root = "UnderWaterDataset/Challenging-60/test/"
         elif args.dataset == "EUVP":
             args.test_root = (
-                "/ssddd/chingheng/UnderWaterDataset/EUVP/test/"
+                "UnderWaterDataset/EUVP/test/"
             )
         elif args.dataset == "U45":
-            args.test_root = "/ssddd/chingheng/UnderWaterDataset/U45/test/"
+            args.test_root = "UnderWaterDataset/U45/test/"
 
         self.dataloader = get_loader(
             self.args.test_root,
